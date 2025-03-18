@@ -5,8 +5,8 @@ set -e
 
 # Configuration
 AWS_REGION="us-east-1"  # Change this to your AWS region
-FUNCTION_NAME="instagram-frame-comparison"
-IMAGE_NAME="instagram-frame-comparison"
+FUNCTION_NAME="frame-comparison-model"
+IMAGE_NAME="frame-comparison-model"
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 ECR_REPO="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${IMAGE_NAME}"
 
