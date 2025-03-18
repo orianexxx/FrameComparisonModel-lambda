@@ -8,6 +8,31 @@ This Lambda function compares frames from different Instagram posts stored in S3
 - AWS Lambda with appropriate IAM permissions to access S3
 - Required Python packages (see requirements.txt)
 
+## Frame Comparison Model
+
+The function uses the Structural Similarity Index (SSIM) to compare frames. SSIM is a perceptual metric that quantifies the image quality degradation between two images. It's more accurate than traditional methods like Mean Squared Error (MSE) because it considers:
+
+1. **Luminance**: The brightness of the images
+2. **Contrast**: The variation in brightness
+3. **Structure**: The spatial relationships between pixels
+
+The SSIM score ranges from -1 to 1, where:
+- 1 indicates identical images
+- 0 indicates completely different images
+- -1 indicates inverse images
+
+The comparison process:
+1. Converts images to grayscale to focus on structural differences
+2. Resizes images to the same dimensions if needed
+3. Applies the SSIM algorithm to calculate similarity
+4. Returns a normalized score between 0 and 1
+
+Example interpretation:
+- Score > 0.95: Nearly identical frames
+- Score 0.80-0.95: Very similar frames
+- Score 0.60-0.80: Moderately similar frames
+- Score < 0.60: Significantly different frames
+
 ## Input Parameters
 
 The Lambda function expects the following JSON input:
