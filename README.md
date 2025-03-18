@@ -1,0 +1,1 @@
+# FaissGpuModel-lambda
