@@ -1,4 +1,4 @@
-# Instagram Frame Comparison Lambda Function
+# Frame Comparison Lambda Function
 
 This Lambda function compares frames from different Instagram posts stored in S3. It downloads frames from the specified S3 bucket and compares them using structural similarity index (SSIM).
 
