@@ -44,4 +44,4 @@ echo -e "${YELLOW}Waiting for function update to complete...${NC}"
 aws lambda wait function-updated --function-name ${FUNCTION_NAME}
 
 echo -e "${GREEN}Deployment completed successfully!${NC}"
-echo -e "${GREEN}Function ARN: arn:aws:lambda:${AWS_REGION}:${ACCOUNT_ID}:function:${FUNCTION_NAME}${NC}" 
+echo -e "${GREEN}Function ARN: arn:aws:lambda:${AWS_REGION}:${ACCOUNT_ID}:function:${FUNCTION_NAME}${NC}"
