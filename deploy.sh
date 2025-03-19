@@ -24,16 +24,32 @@ aws ecr describe-repositories --repository-names ${IMAGE_NAME} 2>/dev/null || \
 # Authenticate Docker to ECR
 aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
 
-# Build Docker image
+# Force Docker to build in the right AWS ECR format
+export DOCKER_BUILDKIT=0
+export DOCKER_CLI_EXPERIMENTAL=enabled
+
+# Build Docker image with the specified platform
 echo -e "${YELLOW}Building Docker image...${NC}"
-docker build -t ${IMAGE_NAME} .
+docker build --platform linux/amd64 --tag ${IMAGE_NAME} .
+
+# Save Docker image to tar file
+echo -e "${YELLOW}Saving Docker image to tar file...${NC}"
+docker save -o ${IMAGE_NAME}.tar ${IMAGE_NAME}:latest
+
+# Remove local Docker image to ensure a clean load
+echo -e "${YELLOW}Removing local Docker image...${NC}"
+docker rmi ${IMAGE_NAME}:latest
+
+# Load Docker image from tar file
+echo -e "${YELLOW}Loading Docker image from tar file...${NC}"
+docker load -i ${IMAGE_NAME}.tar
 
 # Tag and push image to ECR
-echo -e "${YELLOW}Pushing image to ECR...${NC}"
+echo -e "${YELLOW}Tagging and pushing image to ECR...${NC}"
 docker tag ${IMAGE_NAME}:latest ${ECR_REPO}:latest
 docker push ${ECR_REPO}:latest
 
-# Update Lambda function
+# Update Lambda function with the new image
 echo -e "${YELLOW}Updating Lambda function...${NC}"
 aws lambda update-function-code \
     --function-name ${FUNCTION_NAME} \
