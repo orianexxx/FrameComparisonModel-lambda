@@ -4,7 +4,7 @@
 set -e
 
 # Configuration
-AWS_REGION="us-east-1"  # Change this to your AWS region
+AWS_REGION="us-east-1"
 FUNCTION_NAME="frame-comparison-model"
 IMAGE_NAME="frame-comparison-model"
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
