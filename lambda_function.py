@@ -6,7 +6,7 @@ from skimage.metrics import structural_similarity as ssim
 from io import BytesIO
 
 s3_client = boto3.client('s3')
-BUCKET_NAME = 'oriane-frames'
+BUCKET_NAME = 'oriane-contents'
 
 def download_frame(shortcode, frame_number, platform, extension):
     """Download a single frame from S3."""
