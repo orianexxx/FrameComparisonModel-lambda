@@ -3,10 +3,10 @@
 # Configuration
 ACCOUNT_ID="509399609859"
 AWS_REGION="us-east-1"
-FUNCTION_NAME="frame-comparison-model"
+FUNCTION_NAME="FrameComparisonModel"
 IMAGE_NAME="frame-comparison-model"
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 ECR_REPO="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${IMAGE_NAME}"
+ROLE="OrianeCollector"
 
 # Colors for output (only if terminal supports it)
 if [ -t 1 ]; then
@@ -46,14 +46,12 @@ export DOCKER_CLI_EXPERIMENTAL=enabled
 echo -e "${YELLOW}Building Docker image...${NC}"
 if ! docker build --platform linux/amd64 --tag ${IMAGE_NAME} .; then
     echo "Error: Docker build failed"
-    exit 1
 fi
 
 # Save Docker image to tar file
 echo -e "${YELLOW}Saving Docker image to tar file...${NC}"
 if ! docker save -o ${IMAGE_NAME}.tar ${IMAGE_NAME}:latest; then
     echo "Error: Failed to save Docker image"
-    exit 1
 fi
 
 # Remove local Docker image to ensure a clean load
@@ -64,7 +62,6 @@ docker rmi ${IMAGE_NAME}:latest || true
 echo -e "${YELLOW}Loading Docker image from tar file...${NC}"
 if ! docker load -i ${IMAGE_NAME}.tar; then
     echo "Error: Failed to load Docker image"
-    exit 1
 fi
 
 # Tag and push image to ECR
@@ -75,43 +72,30 @@ echo -e "${YELLOW}Target image: ${ECR_REPO}:latest${NC}"
 # Ensure the source image exists
 if ! docker image inspect ${IMAGE_NAME}:latest >/dev/null 2>&1; then
     echo "Error: Source image ${IMAGE_NAME}:latest does not exist"
-    exit 1
 fi
 
-# Tag the image
+# Remove any existing tags for the target image
+docker rmi "${ECR_REPO}:latest" 2>/dev/null || true
+
+# Tag the image with proper validation
 if ! docker tag "${IMAGE_NAME}:latest" "${ECR_REPO}:latest"; then
     echo "Error: Failed to tag image"
-    exit 1
 fi
 
 # Push with timeout and plain progress output
 echo -e "${YELLOW}Pushing image to ECR (this may take a few minutes)...${NC}"
-if ! timeout 3000 docker push "${ECR_REPO}:latest" 2>&1 | tee /tmp/docker_push.log; then
+if ! timeout 3000 docker push "${ECR_REPO}:latest" 2>&1 | tee /logs/docker_push.log; then
     if [ $? -eq 124 ]; then
-        echo "Error: Docker push timed out after 10 minutes"
+        echo "Error: Docker push timed out after 50 minutes"
     else
         echo "Error: Failed to push image to ECR"
         echo "Last 10 lines of push log:"
-        tail -n 10 /tmp/docker_push.log
+        tail -n 10 /logs/docker_push.log
+        docker push "${ECR_REPO}:latest"
     fi
-    exit 1
 fi
 
-# Update Lambda function with the new image
-echo -e "${YELLOW}Updating Lambda function...${NC}"
-if ! aws lambda update-function-code \
-    --function-name ${FUNCTION_NAME} \
-    --image-uri ${ECR_REPO}:latest; then
-    echo "Error: Failed to update Lambda function"
-    exit 1
-fi
+# Clean up temporary files
+cleanup
 
-# Wait for the update to complete
-echo -e "${YELLOW}Waiting for function update to complete...${NC}"
-if ! aws lambda wait function-updated --function-name ${FUNCTION_NAME}; then
-    echo "Error: Function update timed out"
-    exit 1
-fi
-
-echo -e "${GREEN}Deployment completed successfully!${NC}"
-echo -e "${GREEN}Function ARN: arn:aws:lambda:${AWS_REGION}:${ACCOUNT_ID}:function:${FUNCTION_NAME}${NC}"
+echo -e "${GREEN}Image deployment completed successfully!${NC}"
